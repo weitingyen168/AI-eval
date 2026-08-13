@@ -1,0 +1,39 @@
+# --- Secrets: NEVER commit ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+credentials.json
+
+# --- Regenerable artifacts ---
+# Vector store persistence (rebuild by re-ingesting)
+chroma_db/
+*.sqlite3
+storage/
+
+# Large / private corpora (keep only sample_docs)
+data/*
+!data/sample_docs/
+!data/sample_docs/**
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Eval outputs ---
+eval/results/*.json
+eval/results/*.csv
