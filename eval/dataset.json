@@ -1,14 +1,17 @@
 [
   {
     "question": "What is retrieval-augmented generation?",
-    "ground_truth": "RAG combines a retrieval step that fetches relevant documents from a knowledge base with a language model that generates an answer grounded in those retrieved documents."
+    "ground_truth": "RAG combines a retrieval step that fetches relevant documents from a knowledge base with a language model that generates an answer grounded in those retrieved documents.",
+    "expected_source": "rag_overview.md"
   },
   {
     "question": "Why is chunking important in a RAG pipeline?",
-    "ground_truth": "Chunking splits documents into smaller passages so that retrieval returns focused, relevant context that fits within the model's context window and improves retrieval precision."
+    "ground_truth": "Chunking splits documents into smaller passages so that retrieval returns focused, relevant context that fits within the model's context window and improves retrieval precision.",
+    "expected_source": "rag_overview.md"
   },
   {
     "question": "What does a vector database store in a RAG system?",
-    "ground_truth": "It stores embeddings (numeric vector representations) of document chunks along with metadata, enabling similarity search over the content."
+    "ground_truth": "It stores embeddings (numeric vector representations) of document chunks along with metadata, enabling similarity search over the content.",
+    "expected_source": "rag_overview.md"
   }
 ]

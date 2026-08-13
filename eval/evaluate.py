@@ -20,6 +20,9 @@ from typing import Dict, List
 
 from src.llm import get_client
 from src.rag import answer_question
+from src.config import settings
+
+from eval.metrics import hit_rate_at_k, mrr_at_k
 
 JUDGE_SYSTEM = (
     "You are a strict evaluator for a question-answering system. "
@@ -28,7 +31,7 @@ JUDGE_SYSTEM = (
 
 
 def _score(prompt: str) -> float:
-    raw = get_client().chat(system=JUDGE_SYSTEM, user=prompt)
+    raw = get_client().chat(system=JUDGE_SYSTEM, user=prompt).text
     match = re.search(r"[01](?:\.\d+)?", raw)
     return float(match.group()) if match else 0.0
 
@@ -63,6 +66,7 @@ def evaluate(dataset_path: str) -> Dict:
         question = item["question"]
         result = answer_question(question)
         context = "\n\n".join(c.text for c in result.contexts)
+        sources = [c.source for c in result.contexts]
 
         row = {
             "question": question,
@@ -70,15 +74,26 @@ def evaluate(dataset_path: str) -> Dict:
             "faithfulness": judge_faithfulness(result.answer, context),
             "answer_relevance": judge_answer_relevance(question, result.answer),
             "context_relevance": judge_context_relevance(question, context),
-            "sources": [c.source for c in result.contexts],
+            "sources": sources,
         }
+
+        expected_source = item.get("expected_source")
+        if expected_source:
+            k = settings.top_k
+            row["expected_source"] = expected_source
+            row["hit_rate_at_k"] = hit_rate_at_k(sources, expected_source, k)
+            row["mrr_at_k"] = mrr_at_k(sources, expected_source, k)
+
         rows.append(row)
-        print(
+        line = (
             f"Q: {question[:60]:<60} "
             f"faith={row['faithfulness']:.2f} "
             f"ans_rel={row['answer_relevance']:.2f} "
             f"ctx_rel={row['context_relevance']:.2f}"
         )
+        if expected_source:
+            line += f" hit@k={row['hit_rate_at_k']:.2f} mrr@k={row['mrr_at_k']:.2f}"
+        print(line)
 
     summary = {
         "n": len(rows),
@@ -86,6 +101,10 @@ def evaluate(dataset_path: str) -> Dict:
         "answer_relevance": round(mean(r["answer_relevance"] for r in rows), 3),
         "context_relevance": round(mean(r["context_relevance"] for r in rows), 3),
     }
+    retrieval_rows = [r for r in rows if "hit_rate_at_k" in r]
+    if retrieval_rows:
+        summary["hit_rate_at_k"] = round(mean(r["hit_rate_at_k"] for r in retrieval_rows), 3)
+        summary["mrr_at_k"] = round(mean(r["mrr_at_k"] for r in retrieval_rows), 3)
     print("\n=== Summary ===")
     for k, v in summary.items():
         print(f"{k:>18}: {v}")

@@ -28,10 +28,21 @@ class ContextItem(BaseModel):
     text: str
 
 
+class MetricsModel(BaseModel):
+    retrieval_ms: float
+    generation_ms: float
+    total_ms: float
+    prompt_tokens: int
+    completion_tokens: int
+    total_tokens: int
+    estimated_cost_usd: float
+
+
 class QueryResponse(BaseModel):
     question: str
     answer: str
     contexts: List[ContextItem]
+    metrics: MetricsModel
 
 
 @app.get("/health")
@@ -49,4 +60,13 @@ def query(req: QueryRequest) -> QueryResponse:
             ContextItem(source=c.source, score=round(c.score, 4), text=c.text)
             for c in result.contexts
         ],
+        metrics=MetricsModel(
+            retrieval_ms=round(result.metrics.retrieval_ms, 3),
+            generation_ms=round(result.metrics.generation_ms, 3),
+            total_ms=round(result.metrics.total_ms, 3),
+            prompt_tokens=result.metrics.prompt_tokens,
+            completion_tokens=result.metrics.completion_tokens,
+            total_tokens=result.metrics.total_tokens,
+            estimated_cost_usd=round(result.metrics.estimated_cost_usd, 6),
+        ),
     )

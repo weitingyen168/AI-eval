@@ -1,3 +1,5 @@
+![CI](https://github.com/weitingyen168/AI-eval/actions/workflows/ci.yml/badge.svg)
+
 # RAG Q&A System with Evaluation
 
 A retrieval-augmented generation (RAG) service that answers questions grounded
@@ -20,17 +22,24 @@ faithfulness, relevance, and retrieval quality.
 
 ## Architecture
 
-```
-                ┌─────────────┐     embed      ┌──────────────┐
-  documents ──▶ │  ingest.py  │ ─────────────▶ │  Chroma      │
- (.md/.txt/.pdf)│  chunk+embed│                │  vector DB   │
-                └─────────────┘                └──────┬───────┘
-                                                      │ similarity search
-  user question ──▶ Streamlit UI ──▶ FastAPI ──▶ retriever ──▶ LLM ──▶ answer
-                                                                 + cited sources
+```mermaid
+flowchart LR
+    subgraph Ingestion
+        D["Documents<br/>(.md/.txt/.pdf)"] --> C["Chunk + embed<br/>(ingest.py)"]
+        C --> V[("Chroma<br/>vector DB")]
+    end
 
-  eval/evaluate.py ──▶ runs gold Q&A set ──▶ LLM-as-judge scores ──▶ eval/results/
+    Q["User question"] --> UI["Streamlit UI"] --> API["FastAPI /query"]
+    API --> R["Retriever"] -->|similarity search| V
+    V -->|top-k chunks| RAG["RAG core"] --> LLM["LLM"]
+    LLM --> RESP["Answer + citations + metrics"]
+
+    EV["eval/evaluate.py"] --> RAG
+    EV --> SCORE["LLM-as-judge +<br/>hit_rate@k / MRR@k"] --> OUT["eval/results/"]
 ```
+
+See [docs/architecture.md](docs/architecture.md) for a full diagram and a
+description of each component.
 
 ## Quick start (local)
 
@@ -62,6 +71,43 @@ curl -X POST http://localhost:8000/query \
   -d "{\"question\": \"What is retrieval-augmented generation?\"}"
 ```
 
+### Response shape
+
+Every `/query` response includes the answer, the cited source contexts, and a
+`metrics` object with latency, token, and cost data:
+
+```json
+{
+  "question": "What is retrieval-augmented generation?",
+  "answer": "Retrieval-augmented generation (RAG) combines a retrieval step ...",
+  "contexts": [
+    { "source": "rag_overview.md", "score": 0.83, "text": "RAG combines ..." }
+  ],
+  "metrics": {
+    "retrieval_ms": 42.117,
+    "generation_ms": 812.334,
+    "total_ms": 854.451,
+    "prompt_tokens": 512,
+    "completion_tokens": 96,
+    "total_tokens": 608,
+    "estimated_cost_usd": 0.000135
+  }
+}
+```
+
+Latencies are rounded to 3 decimals and cost to 6. Token counts come from the
+LLM provider's usage report; `estimated_cost_usd` is derived from an approximate
+per-model pricing table and is `0.0` for unrecognized models.
+
+### Cost & performance
+
+- `retrieval_ms` and `generation_ms` are timed separately (`time.perf_counter`),
+  so you can see whether latency is dominated by vector search or the LLM call.
+- `estimated_cost_usd` uses the approximate `MODEL_PRICING` table in
+  `src/metrics.py`. Treat it as a rough guide, not a billing source of truth.
+- The Streamlit UI surfaces total latency, total tokens, and estimated cost per
+  answer so you can spot expensive or slow queries at a glance.
+
 ## Run with Docker
 
 ```bash
@@ -81,6 +127,31 @@ Outputs per-question and averaged scores for:
 - **faithfulness** — is the answer supported by retrieved context (no hallucination)?
 - **answer_relevance** — does the answer address the question?
 - **context_relevance** — were the retrieved chunks relevant?
+
+### Retrieval metrics
+
+When a dataset entry includes an `expected_source` field, the harness also
+reports two retrieval-quality metrics (with `k = settings.top_k`):
+
+- **hit_rate@k** — `1.0` if the expected source appears in the top-k retrieved
+  chunks, else `0.0`.
+- **MRR@k** — the reciprocal rank (`1 / rank`) of the first matching source in
+  the top-k, or `0.0` if none match.
+
+Add `expected_source` to any gold question to opt in:
+
+```json
+{
+  "question": "What is retrieval-augmented generation?",
+  "ground_truth": "RAG combines retrieval with generation ...",
+  "expected_source": "rag_overview.md"
+}
+```
+
+Matching is a substring check against retrieved source names, so a filename like
+`rag_overview.md` matches regardless of any path prefix. Per-question and
+averaged `hit_rate_at_k` / `mrr_at_k` values are printed and saved alongside the
+judge scores.
 
 Detailed JSON is written to `eval/results/` (gitignored). Extend `eval/dataset.json`
 with your own gold questions, or swap the custom judge for RAGAS.
@@ -102,6 +173,17 @@ copy `.env.example` to `.env`, add their own key, and reproduce the whole system
 The API ships **without authentication** — fine for local/demo use. Before
 deploying publicly, add an API-key header, OAuth, or put it behind a gateway,
 otherwise anyone could spend your LLM credits.
+
+## Roadmap
+
+Future ideas, roughly in order of value:
+
+- **Reranking** — a cross-encoder rerank step over the top-k chunks to improve precision.
+- **Hybrid search** — combine dense vector search with keyword/BM25 for better recall.
+- **Multi-turn chat** — conversation history and follow-up question rewriting.
+- **Streaming responses** — token-by-token streaming from the API and UI.
+- **Authentication** — API-key/OAuth support so the service can be exposed safely.
+- **Cloud deploy** — containerized deployment with a managed vector store.
 
 ## Project layout
 

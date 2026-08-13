@@ -38,3 +38,11 @@ if st.button("Ask", type="primary") and question:
             for ctx in data["contexts"]:
                 with st.expander(f"{ctx['source']} (score {ctx['score']})"):
                     st.write(ctx["text"])
+
+            metrics = data.get("metrics")
+            if metrics:
+                st.subheader("Metrics")
+                col1, col2, col3 = st.columns(3)
+                col1.metric("Total latency (ms)", f"{metrics['total_ms']:.0f}")
+                col2.metric("Total tokens", metrics["total_tokens"])
+                col3.metric("Est. cost (USD)", f"{metrics['estimated_cost_usd']:.6f}")

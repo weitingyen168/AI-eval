@@ -5,8 +5,6 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import List
 
-import chromadb
-
 from .config import settings
 from .llm import get_client
 
@@ -20,6 +18,10 @@ class RetrievedChunk:
 
 @lru_cache(maxsize=1)
 def get_collection():
+    # Lazy import: importing chromadb pulls in a grpc DLL that some machines
+    # block, so keep it out of module import so src.api/src.rag stay importable.
+    import chromadb
+
     client = chromadb.PersistentClient(path=settings.chroma_persist_dir)
     return client.get_or_create_collection(
         name=settings.collection_name,
