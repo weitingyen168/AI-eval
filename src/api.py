@@ -47,7 +47,11 @@ class QueryResponse(BaseModel):
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "model": settings.chat_model}
+    return {
+        "status": "ok",
+        "model": settings.chat_model,
+        "retrieval_mode": settings.retrieval_mode,
+    }
 
 
 @app.post("/query", response_model=QueryResponse)

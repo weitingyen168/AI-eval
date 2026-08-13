@@ -8,7 +8,7 @@ from typing import List
 from .config import settings
 from .llm import get_client
 from .metrics import QueryMetrics, estimate_cost
-from .retriever import RetrievedChunk, retrieve
+from .retriever import RetrievedChunk, search
 
 SYSTEM_PROMPT = (
     "You are a precise assistant. Answer the user's question using ONLY the "
@@ -48,7 +48,7 @@ def answer_question(question: str, top_k: int | None = None) -> Answer:
     start = time.perf_counter()
 
     retrieval_start = time.perf_counter()
-    chunks = retrieve(question, top_k=top_k)
+    chunks = search(question, top_k=top_k)
     retrieval_ms = (time.perf_counter() - retrieval_start) * 1000.0
 
     if not chunks:

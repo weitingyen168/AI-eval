@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     chunk_size: int = 800
     chunk_overlap: int = 120
 
+    # Hybrid retrieval
+    # retrieval_mode: "vector" | "keyword" | "hybrid"
+    retrieval_mode: str = "hybrid"
+    candidate_k: int = 10  # candidates pulled from each retriever before fusion
+    rrf_k: int = 60  # Reciprocal Rank Fusion damping constant
+
     # API
     api_host: str = "0.0.0.0"
     api_port: int = 8000

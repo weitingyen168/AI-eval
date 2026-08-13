@@ -156,6 +156,32 @@ judge scores.
 Detailed JSON is written to `eval/results/` (gitignored). Extend `eval/dataset.json`
 with your own gold questions, or swap the custom judge for RAGAS.
 
+## Retrieval modes
+
+Retrieval strategy is set with `RETRIEVAL_MODE` in `.env`:
+
+- **`vector`** — dense semantic search over embeddings (Chroma).
+- **`keyword`** — sparse BM25 lexical search (good for exact terms, IDs, rare words).
+- **`hybrid`** (default) — runs both and fuses them with **Reciprocal Rank Fusion
+  (RRF)**: `score(chunk) = Σ 1 / (RRF_K + rank)` across each ranked list. This
+  combines vector recall with keyword precision without needing a reranker model.
+
+`CANDIDATE_K` controls how many candidates each retriever contributes before fusion.
+
+To show the payoff, compare strategies on your eval set — this makes **no LLM
+calls**, so it's fast and free:
+
+```bash
+python -m eval.compare_retrieval --dataset eval/dataset.json
+```
+
+```
+mode        hit_rate@k     mrr@k
+vector           ...        ...
+keyword          ...        ...
+hybrid           ...        ...
+```
+
 ## Tests
 
 ```bash
@@ -178,12 +204,13 @@ otherwise anyone could spend your LLM credits.
 
 Future ideas, roughly in order of value:
 
-- **Reranking** — a cross-encoder rerank step over the top-k chunks to improve precision.
-- **Hybrid search** — combine dense vector search with keyword/BM25 for better recall.
+- **Reranking** — a cross-encoder rerank step over the fused candidates to improve precision.
 - **Multi-turn chat** — conversation history and follow-up question rewriting.
 - **Streaming responses** — token-by-token streaming from the API and UI.
 - **Authentication** — API-key/OAuth support so the service can be exposed safely.
 - **Cloud deploy** — containerized deployment with a managed vector store.
+
+> Done: hybrid retrieval (dense + BM25 fused with RRF) — see [Retrieval modes](#retrieval-modes).
 
 ## Project layout
 

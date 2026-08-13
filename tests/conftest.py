@@ -75,7 +75,7 @@ def patch_llm_and_retrieve(monkeypatch, fake_client, canned_chunks):
       - src.llm.get_client
       - src.retriever.get_client
       - src.rag.get_client (rag imports get_client directly)
-      - src.retriever.retrieve and src.rag.retrieve (rag imports it directly)
+      - src.rag.search (rag calls the mode-aware search dispatcher directly)
 
     Returns the FakeClient so tests can inspect recorded calls.
     """
@@ -83,13 +83,12 @@ def patch_llm_and_retrieve(monkeypatch, fake_client, canned_chunks):
     def _get_client():
         return fake_client
 
-    def _retrieve(query: str, top_k=None):
+    def _search(query: str, top_k=None, mode=None):
         return list(canned_chunks)
 
     monkeypatch.setattr("src.llm.get_client", _get_client)
     monkeypatch.setattr("src.retriever.get_client", _get_client)
     monkeypatch.setattr("src.rag.get_client", _get_client)
-    monkeypatch.setattr("src.retriever.retrieve", _retrieve)
-    monkeypatch.setattr("src.rag.retrieve", _retrieve)
+    monkeypatch.setattr("src.rag.search", _search)
 
     return fake_client

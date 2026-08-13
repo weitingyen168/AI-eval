@@ -37,8 +37,8 @@ def test_answer_question_populates_metrics(patch_llm_and_retrieve):
 
 
 def test_answer_question_no_chunks_returns_zeroed_metrics(monkeypatch, patch_llm_and_retrieve):
-    # Override retrieve to return nothing.
-    monkeypatch.setattr("src.rag.retrieve", lambda query, top_k=None: [])
+    # Override search to return nothing.
+    monkeypatch.setattr("src.rag.search", lambda query, top_k=None, mode=None: [])
     result = answer_question("anything")
 
     assert result.contexts == []
