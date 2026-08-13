@@ -156,6 +156,20 @@ judge scores.
 Detailed JSON is written to `eval/results/` (gitignored). Extend `eval/dataset.json`
 with your own gold questions, or swap the custom judge for RAGAS.
 
+### Visualize the results
+
+Turn the latest results JSON into a metrics bar chart:
+
+```bash
+pip install -r requirements-dev.txt
+python -m eval.evaluate                 # produces eval/results/*.json (needs your API key)
+python -m analysis.plot_results         # writes assets/eval_metrics.png
+```
+
+The chart plots faithfulness, answer/context relevance, and the retrieval
+metrics on a 0-1 scale — handy for a README screenshot once you've run a real
+evaluation.
+
 ## Retrieval modes
 
 Retrieval strategy is set with `RETRIEVAL_MODE` in `.env`:
