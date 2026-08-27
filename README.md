@@ -1,4 +1,6 @@
 ![CI](https://github.com/weitingyen168/AI-eval/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.11-blue.svg)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 # RAG Q&A System with Evaluation
 
@@ -199,8 +201,15 @@ hybrid           ...        ...
 ## Tests
 
 ```bash
-pytest        # chunking tests run fully offline (no API key needed)
+pytest        # runs fully offline (no API key needed)
 ```
+
+Tests use a scripted fake LLM client and canned retrieval results (see
+`tests/conftest.py`), so they never touch the network, an API key, or chromadb.
+Coverage is reported for the `src` and `eval` packages via `pytest-cov`
+(configured in `pytest.ini`); the retrieval/LLM library code is well covered,
+while the live `eval/evaluate.py` and `eval/compare_retrieval.py` CLI harnesses
+require a real API key and are run manually rather than in offline unit tests.
 
 ## What's intentionally kept out of git
 
