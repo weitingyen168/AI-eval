@@ -8,7 +8,7 @@ faithfulness, relevance, and retrieval quality.
 
 **Design choices:** I wanted to know *why* an answer was wrong, so retrieval
 (hit_rate@k, MRR@k) is scored separately from generation (LLM-as-judge
-faithfulness and relevance). Hybrid retrieval exists because embeddings missed
+faithfulness and relevance). Hybrid retrieval is there because embeddings can miss
 exact names that BM25 catches; RRF merges the two by rank, so their score scales
 never need tuning. **Current limit:** the eval set is only 3 questions over one
 sample document, so treat the harness as working and the numbers as a demo.
