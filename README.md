@@ -6,10 +6,12 @@ A retrieval-augmented generation (RAG) service that answers questions grounded
 in your own documents, with a **built-in evaluation harness** to measure answer
 faithfulness, relevance, and retrieval quality.
 
-> Why this repo stands out: most RAG demos stop at "it answers questions." This
-> one adds an evaluation layer, source citations, a swappable LLM provider, an
-> API + UI split, tests, and Docker — the things that separate a prototype from
-> something production-minded.
+**Design choices:** I wanted to know *why* an answer was wrong, so retrieval
+(hit_rate@k, MRR@k) is scored separately from generation (LLM-as-judge
+faithfulness and relevance). Hybrid retrieval exists because embeddings missed
+exact names that BM25 catches; RRF merges the two by rank, so their score scales
+never need tuning. **Current limit:** the eval set is only 3 questions over one
+sample document, so treat the harness as working and the numbers as a demo.
 
 ## Prerequisites
 
